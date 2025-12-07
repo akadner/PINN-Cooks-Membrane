@@ -1,0 +1,10 @@
+{
+    "l2_error": 28.434593200683594,
+    "relative_l2_error": 0.1771870106458664,
+    "relative_l2_error_percent": 17.71870106458664,
+    "tip_displacement_y": 17.49799346923828,
+    "tip_displacement_magnitude": 18.8921540034244,
+    "richardson_reference": 16.43258437,
+    "tip_error_absolute": 1.0654090992382805,
+    "tip_error_percent": 6.483515162613952
+}

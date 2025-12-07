@@ -10,7 +10,7 @@ class ReferenceDataLoader:
     def load_fem_data(self, coords_file, disp_file, scale=1.0):
         """
         Load FEM data from CSV files
-        CPE4H: 2D plain strain, quad elements
+        CPE4H: 2D plain strain, quad elements, mesh size of 16 elements along each side of the panel
         """
         coords = np.loadtxt(self.fem_dir / coords_file, delimiter=',')
         disps = np.loadtxt(self.fem_dir / disp_file, delimiter=',')

@@ -1,43 +1,43 @@
+﻿"""
+Configuration for Cook's Membrane PINN
+
+Network: 4 hidden layers with 64 neurons each
+Material: E=1.0, nu=0.499999975 (nearly incompressible), plane stress
+Training: Adam optimizer with optional L-BFGS refinement
+Loss weights: PDE=1.0, BC=10.0, FEM=1.0
+FEM data: 16-element mesh (coarser but still accurate)
+"""
+
 import json
 from pathlib import Path
 from dataclasses import dataclass, asdict, field
-from typing import List, Optional, Dict, Any
+from typing import List
 import numpy as np
 
 @dataclass
 class NetworkConfig:
-    """Neural network architecture configuration"""
     input_dim: int = 2
-    hidden_layers: List[int] = field(default_factory=lambda: [64, 64, 64])
+    hidden_layers: List[int] = field(default_factory=lambda: [64, 64, 64, 64])
     output_dim: int = 2
     activation: str = "tanh"
 
 @dataclass
 class PhysicsConfig:
-    """Physics/material parameters"""
-    # Material properties (example: elasticity)
-    E: float = 1.0              # Young's modulus
-    nu: float = 0.499999975     # Poisson's ratio
-    
-    # Problem type
-    problem_type: str = "plane_stress"  # or "plane_strain"
-    
-    # Constitutive model
+    E: float = 1.0
+    nu: float = 0.499999975
+    problem_type: str = "plane_stress"
     constitutive_model: str = "linear_elastic"
+    f_x: float = 0.0
+    f_y: float = 0.0
 
 @dataclass
 class GeometryConfig:
-    """Domain geometry configuration"""
-    # Geometric dimensions
-        
     lower_left = np.array([0., 0.])
     lower_right = np.array([48, 44])
     upper_right = np.array([48, 60])
     upper_left = np.array([0., 44])
-
-    # Boundary definitions
     boundary_types: dict = None
-    
+
     def __post_init__(self):
         if self.boundary_types is None:
             self.boundary_types = {
@@ -49,40 +49,38 @@ class GeometryConfig:
 
 @dataclass
 class TrainingConfig:
-    """Training hyperparameters"""
-    epochs: int = 5000
+    epochs: int = 8000
     learning_rate: float = 1e-3
     lr_scheduler: str = "step"
-    lr_step_size: int = 1000
-    lr_gamma: float = 0.8
+    lr_step_size: int = 2000
+    lr_gamma: float = 0.5
     
-    # Sampling
     n_domain: int = 2000
     n_boundary: int = 200
-    resample_every: int = 250
+    resample_every: int = 500
     
-    # Loss weights
     w_equation: float = 1.0
     w_boundary: float = 10.0
-    w_data: float = 0.0         # For data-driven terms
+    w_data: float = 1.0
     
-    # Optimizer
     optimizer: str = "adam"
+    use_lbfgs: bool = False
+    lbfgs_iterations: int = 500
+    lbfgs_lr: float = 0.5
     
-    # Regularization
-    use_adaptive_weights: bool = False
+    use_fem_pretraining: bool = True
+    fem_pretrain_epochs: int = 1000
+    fem_pretrain_lr: float = 1e-3
 
 @dataclass
 class ReferenceConfig:
-    fem_dir: str = "C:\\courses\\CompMechanics\\Membrane2\\Cooks_Membrane2\\alice_membrane"
+    fem_dir: str = "."
     coords_file: str = "coords_CPE4H_16.txt"
     disp_file: str = "u_CPE4H_16.txt"
-    scale: float = 1.0   # optional scaling factor for displacements
-    
+    scale: float = 1.0
 
 @dataclass
 class Config:
-    """Main configuration container"""
     network: NetworkConfig = field(default_factory=NetworkConfig)
     physics: PhysicsConfig = field(default_factory=PhysicsConfig)
     geometry: GeometryConfig = field(default_factory=GeometryConfig)
@@ -91,7 +89,6 @@ class Config:
     output_dir: str = "results"
 
     def save(self, filepath: str):
-        """Save configuration to JSON"""
         filepath = Path(filepath)
         filepath.parent.mkdir(parents=True, exist_ok=True)
         
@@ -100,17 +97,15 @@ class Config:
             'physics': asdict(self.physics),
             'geometry': asdict(self.geometry),
             'training': asdict(self.training),
-            'output_dir': self.output_dir,
-            'save_interval': self.save_interval,
-            'reference_value': self.reference_value
+            'reference': asdict(self.reference),
+            'output_dir': self.output_dir
         }
         
         with open(filepath, 'w') as f:
             json.dump(config_dict, f, indent=4)
-    
+
     @classmethod
     def load(cls, filepath: str):
-        """Load configuration from JSON"""
         with open(filepath, 'r') as f:
             config_dict = json.load(f)
         
